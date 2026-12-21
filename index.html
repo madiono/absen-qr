@@ -1469,23 +1469,19 @@
       return `${namaHari}, ${d} ${namaBulan} ${y}`;
     }
 
+    // === GANTI FUNGSI playBeep DI SINI ===
+    const soundSuccess = new Audio("cashreg.wav");
+    const soundError = new Audio("camera.wav");
+
     function playBeep(isSuccess) {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(isSuccess ? 880 : 280, ctx.currentTime);
-        gain.gain.setValueAtTime(1, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (isSuccess ? 0.14 : 0.28));
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + (isSuccess ? 0.15 : 0.3));
+        const audio = isSuccess ? soundSuccess : soundError;
+        audio.currentTime = 0;
+        audio.volume = 1.0; // Volume maksimal 100%
+        audio.play().catch(() => {});
       } catch (e) {}
     }
+    // === SAMPAI SINI ===
 
     function showInfoModal(title, text) {
       document.getElementById("modalInfoTitle").textContent = title;
