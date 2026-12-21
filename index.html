@@ -1478,7 +1478,7 @@
         const gain = ctx.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(isSuccess ? 880 : 280, ctx.currentTime);
-        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.setValueAtTime(0.85, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (isSuccess ? 0.14 : 0.28));
         osc.connect(gain);
         gain.connect(ctx.destination);
