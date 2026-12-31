@@ -1062,7 +1062,7 @@
   <div id="viewConfigError" class="center-screen hidden">
     <div class="card login-card">
       <h2 class="login-title" style="color: var(--alfa-text); margin-bottom: 12px;">Konfigurasi Belum Lengkap</h2>
-      <p>Link Apps Script belum diisi. Isi BAGIAN A di prompt, lalu buat ulang.</p>
+      <p id="configErrorDetail">Isi <code>supabaseUrl</code> dan <code>supabaseAnonKey</code> (publishable key) di bagian <code>CONFIG</code> pada file <code>index.html</code>.</p>
     </div>
   </div>
 
@@ -1131,7 +1131,7 @@
         <!-- Default Password Warning -->
         <div id="defaultPassBanner" class="banner-warning hidden">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <span>Password masih bawaan. Ganti PASSWORD_GURU di sheet Pengaturan.</span>
+          <span>Password masih bawaan. Ganti PASSWORD_GURU di tabel pengaturan pada dashboard Supabase.</span>
         </div>
 
         <!-- TAB 1: SCAN -->
@@ -1273,7 +1273,7 @@
             <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
               <div style="font-weight: 800;" id="rekapHariTercatat">Hari tercatat: 0</div>
               <div class="action-bar" style="margin-bottom: 0;">
-                <button type="button" class="btn-primary btn-sm" id="btnSimpanRekap">Simpan ke Sheet</button>
+                <button type="button" class="btn-primary btn-sm" id="btnSimpanRekap">Simpan ke Database</button>
                 <button type="button" class="btn-secondary btn-sm" id="btnUnduhCsv">Unduh Rekap (CSV)</button>
               </div>
             </div>
@@ -1396,12 +1396,14 @@
 
   <script>
     /* =====================================================================
-       KONFIGURASI APLIKASI (BAGIAN A)
+       KONFIGURASI APLIKASI (SUPABASE)
+       Ambil dari Supabase Dashboard -> tombol Connect atau Settings -> API Keys
        ===================================================================== */
     const CONFIG = {
-      urlServer: "https://script.google.com/macros/s/AKfycbzya3mJdV2t5QHQV9V1U8BSmM3_RPN8zAWZnZi4Du_ISHpvtFaRKwGFsdzmFK4KFFQ9/exec",
+      supabaseUrl: "https://haoogfngygyagugikdrr.supabase.co", // Contoh: https://abcdefgh.supabase.co
+      supabaseAnonKey: "sb_publishable_2nlHnBrGkRMWtVafut9vPw_Ktm35WxY", // sb_publishable_... atau legacy anon JWT (eyJ...)
       namaAplikasi: "Absen QR Spensama",
-      warnaUtama: "ungu"
+      warnaUtama: "biru"
     };
 
     /* =====================================================================
@@ -1449,6 +1451,22 @@
       try { sessionStorage.removeItem(key); } catch (e) {}
     }
 
+    // Urutan kelas & nama alami (mis. 5A, 6A, 10A) sama seperti Kode.gs
+    function sortMuridNatural(arr) {
+      return arr.slice().sort((a, b) => {
+        const ka = String(a.kelas || "");
+        const kb = String(b.kelas || "");
+        if (ka === kb) {
+          return String(a.nama || "").localeCompare(String(b.nama || ""));
+        }
+        return ka.localeCompare(kb, undefined, { numeric: true });
+      });
+    }
+
+    function sortKelasNatural(arr) {
+      return arr.slice().sort((a, b) => String(a || "").localeCompare(String(b || ""), undefined, { numeric: true }));
+    }
+
     const HARI_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
     const BULAN_ID = [
       "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -1469,9 +1487,9 @@
       return `${namaHari}, ${d} ${namaBulan} ${y}`;
     }
 
-    // === GANTI FUNGSI playBeep DI SINI ===
-    const soundSuccess = new Audio("CASHREG.WAV");
-    const soundError = new Audio("CAMERA.WAV");
+    // Efek suara saat scan
+    const soundSuccess = new Audio("cashreg.wav");
+    const soundError = new Audio("camera.wav");
 
     function playBeep(isSuccess) {
       try {
@@ -1481,7 +1499,6 @@
         audio.play().catch(() => {});
       } catch (e) {}
     }
-    // === SAMPAI SINI ===
 
     function showInfoModal(title, text) {
       document.getElementById("modalInfoTitle").textContent = title;
@@ -1531,8 +1548,21 @@
     };
 
     /* =====================================================================
-       KOMUNIKASI SERVER (B3 - PERSIS SESUAI SPESIFIKASI)
+       KOMUNIKASI SERVER (SUPABASE POSTGREST RPC)
        ===================================================================== */
+    const RPC_MAP = {
+      getInfoAwal:  { name: "get_info_awal",  params: () => ({}) },
+      loginGuru:    { name: "login_guru",     params: (a) => ({ p_password: a[0] }) },
+      logoutGuru:   { name: "logout_guru",    params: (a) => ({ p_token: a[0] }) },
+      getDataAwal:  { name: "get_data_awal",  params: (a) => ({ p_token: a[0] }) },
+      catatScan:    { name: "catat_scan",     params: (a) => ({ p_token: a[0], p_nis: a[1], p_mode: a[2] }) },
+      getKehadiran: { name: "get_kehadiran",  params: (a) => ({ p_token: a[0], p_tanggal: a[1], p_kelas: a[2] }) },
+      ubahStatus:   { name: "ubah_status",    params: (a) => ({ p_token: a[0], p_tanggal: a[1], p_nis: a[2], p_status: a[3], p_keterangan: a[4] }) },
+      tandaiAlfa:   { name: "tandai_alfa",    params: (a) => ({ p_token: a[0], p_tanggal: a[1], p_kelas: a[2] }) },
+      getRekap:     { name: "get_rekap",      params: (a) => ({ p_token: a[0], p_bulan: a[1], p_kelas: a[2] }) },
+      simpanRekap:  { name: "simpan_rekap",   params: (a) => ({ p_token: a[0], p_bulan: a[1], p_kelas: a[2] }) }
+    };
+
     let activeRequests = 0;
 
     function setLoading(isLoading) {
@@ -1548,15 +1578,69 @@
       }
     }
 
-    async function api(fn, args) {
+    function isLegacyJwt(key) {
+      return typeof key === "string" && key.startsWith("eyJ") && key.split(".").length === 3;
+    }
+
+    function isServiceRoleJwt(key) {
+      if (!isLegacyJwt(key)) return false;
       try {
-        const r = await fetch(CONFIG.urlServer, {
+        const b64 = key.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(atob(b64));
+        return payload && payload.role === "service_role";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function api(fn, args) {
+      const spec = RPC_MAP[fn];
+      if (!spec) {
+        return { ok: false, pesan: "Fungsi tidak dikenal." };
+      }
+
+      const baseUrl = String(CONFIG.supabaseUrl || "").trim().replace(/\/+$/, "");
+      const key = String(CONFIG.supabaseAnonKey || "").trim();
+      const endpoint = `${baseUrl}/rest/v1/rpc/${spec.name}`;
+
+      const headers = {
+        "Content-Type": "application/json",
+        "apikey": key
+      };
+      // Publishable key baru (sb_publishable_...) bukan JWT, sehingga Authorization: Bearer
+      // hanya dikirim untuk legacy anon key berbentuk JWT (eyJ...).
+      if (isLegacyJwt(key)) {
+        headers["Authorization"] = `Bearer ${key}`;
+      }
+
+      try {
+        const r = await fetch(endpoint, {
           method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ fn: fn, args: args || [] }),
-          redirect: "follow"
+          headers: headers,
+          body: JSON.stringify(spec.params(args || []))
         });
-        return await r.json();
+
+        let data = null;
+        try {
+          data = await r.json();
+        } catch (parseErr) {
+          data = null;
+        }
+
+        if (!r.ok) {
+          if (r.status === 401 || r.status === 403) {
+            return { ok: false, pesan: "Kunci Supabase tidak valid atau akses ditolak. Pastikan memakai publishable/anon key." };
+          }
+          if (r.status === 404) {
+            return { ok: false, pesan: `Fungsi database "${spec.name}" tidak ditemukan. Pastikan supabase_schema.sql sudah dijalankan.` };
+          }
+          return {
+            ok: false,
+            pesan: (data && data.message) ? data.message : `Server Supabase mengembalikan error (${r.status}).`
+          };
+        }
+
+        return data || { ok: false, pesan: "Respons server kosong." };
       } catch (e) {
         return { ok: false, jaringan: true, pesan: "Koneksi bermasalah. Coba lagi." };
       }
@@ -1622,10 +1706,25 @@
       document.getElementById("loginAppName").textContent = CONFIG.namaAplikasi;
       document.getElementById("headerAppName").textContent = CONFIG.namaAplikasi;
 
-      // Validasi URL Server
-      if (!CONFIG.urlServer ||
-          CONFIG.urlServer.includes("TEMPEL_LINK_EXEC_DI_SINI") ||
-          !CONFIG.urlServer.startsWith("https://script.google.com/")) {
+      // Validasi URL & API Key Supabase
+      const sbUrl = String(CONFIG.supabaseUrl || "").trim();
+      const sbKey = String(CONFIG.supabaseAnonKey || "").trim();
+      const configDetail = document.getElementById("configErrorDetail");
+
+      if (!sbUrl ||
+          sbUrl.includes("TEMPEL_SUPABASE_URL") ||
+          !sbUrl.startsWith("https://") ||
+          !sbKey ||
+          sbKey.includes("TEMPEL_SUPABASE_") ||
+          sbKey.length < 20) {
+        configDetail.innerHTML = "Isi <code>supabaseUrl</code> dan <code>supabaseAnonKey</code> (publishable key) di bagian <code>CONFIG</code> pada file <code>index.html</code>.";
+        showView("viewConfigError");
+        return;
+      }
+
+      // Cegah penggunaan secret/service_role key secara tidak sengaja di browser
+      if (sbKey.startsWith("sb_secret_") || isServiceRoleJwt(sbKey)) {
+        configDetail.innerHTML = "<strong>PERINGATAN KEAMANAN:</strong> Jangan pakai secret / service_role key di frontend! Ganti dengan <code>sb_publishable_...</code> atau legacy <code>anon</code> key.";
         showView("viewConfigError");
         return;
       }
@@ -1707,8 +1806,8 @@
 
       state.tanggalServer = res.tanggal || "";
       state.jamServer = res.jam || "";
-      state.kelasList = Array.isArray(res.kelas) ? res.kelas : [];
-      state.muridList = Array.isArray(res.murid) ? res.murid : [];
+      state.kelasList = sortKelasNatural(Array.isArray(res.kelas) ? res.kelas : []);
+      state.muridList = sortMuridNatural(Array.isArray(res.murid) ? res.murid : []);
       state.sudahMap = res.sudah || {};
 
       state.muridMap = {};
@@ -1740,10 +1839,14 @@
     }
 
     document.getElementById("btnLogout").addEventListener("click", () => {
+      const oldToken = state.token;
       stopCamera();
       state.token = null;
       safeStorageRemove("absen_qr_token");
       showView("viewLogin");
+      if (oldToken) {
+        api("logoutGuru", [oldToken]).catch(() => {});
+      }
     });
 
     /* =====================================================================
@@ -1800,7 +1903,7 @@
     }
 
     /* =====================================================================
-       B6. HALAMAN SCAN (KAMERA DEPAN & BELAKANG, ANTREAN, KETIK NIS, SCAN FOTO)
+       HALAMAN SCAN (KAMERA DEPAN & BELAKANG, ANTREAN, KETIK NIS, SCAN FOTO)
        ===================================================================== */
     function setScanMode(mode) {
       state.scanMode = mode;
@@ -1862,7 +1965,6 @@
         return;
       }
 
-      // Langkah 2: Sembunyikan kotak kuning, pasang stream, play()
       state.cameraStream = stream;
       yellowBox.classList.add("hidden");
       btnStart.classList.add("hidden");
@@ -1879,7 +1981,6 @@
         console.log("Video play info:", e);
       }
 
-      // Langkah 3: Pembacaan QR & Enumerate Devices (masing-masing try/catch sendiri)
       try {
         startQrLoop();
       } catch (e) {
@@ -2196,7 +2297,7 @@
     });
 
     /* =====================================================================
-       B7. HALAMAN KEHADIRAN
+       HALAMAN KEHADIRAN
        ===================================================================== */
     async function loadKehadiran() {
       const tanggal = document.getElementById("filterTanggal").value || state.tanggalServer;
@@ -2217,7 +2318,7 @@
       document.getElementById("sumAlfa").textContent = r.alfa || 0;
       document.getElementById("sumBelum").textContent = r.belum || 0;
 
-      state.kehadiranData = Array.isArray(res.daftar) ? res.daftar : [];
+      state.kehadiranData = sortMuridNatural(Array.isArray(res.daftar) ? res.daftar : []);
 
       // Sinkronkan sudahMap jika tanggal yang dibuka adalah hari ini
       if (tanggal === state.tanggalServer && kelas === "SEMUA") {
@@ -2507,7 +2608,7 @@
     });
 
     /* =====================================================================
-       B8. HALAMAN REKAP
+       HALAMAN REKAP
        ===================================================================== */
     async function loadRekap() {
       const bulan = document.getElementById("filterBulanRekap").value;
@@ -2520,10 +2621,10 @@
         return;
       }
 
-      state.rekapData = res;
+      const baris = sortMuridNatural(Array.isArray(res.baris) ? res.baris : []);
+      state.rekapData = Object.assign({}, res, { baris });
       document.getElementById("rekapHariTercatat").textContent = `Hari tercatat: ${res.hariTercatat || 0}`;
 
-      const baris = Array.isArray(res.baris) ? res.baris : [];
       const tbody = document.getElementById("tbodyRekap");
       const tfoot = document.getElementById("tfootRekap");
       const attBanner = document.getElementById("rekapAttentionBanner");
@@ -2608,7 +2709,7 @@
       btn.disabled = false;
 
       if (!res) return;
-      showInfoModal(res.ok ? "Berhasil" : "Gagal", res.pesan || (res.ok ? "Rekap disimpan ke sheet." : "Gagal menyimpan rekap."));
+      showInfoModal(res.ok ? "Berhasil" : "Gagal", res.pesan || (res.ok ? "Rekap disimpan ke database." : "Gagal menyimpan rekap."));
     });
 
     document.getElementById("btnUnduhCsv").addEventListener("click", () => {
@@ -2645,7 +2746,7 @@
     });
 
     /* =====================================================================
-       B9. HALAMAN KARTU QR & EKSPOR PNG A4
+       HALAMAN KARTU QR & EKSPOR PNG A4
        ===================================================================== */
     function generateQrDataUrl(text) {
       if (typeof qrcode === "undefined") return "";
