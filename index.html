@@ -583,8 +583,10 @@
       color: var(--text-muted);
       margin-bottom: 12px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     .recent-list {
@@ -1177,6 +1179,10 @@
 
             <div class="scan-counter">
               <span id="scanCounterText">Sudah absen hari ini: 0 dari 0 murid</span>
+              <button type="button" class="btn-secondary btn-sm" id="btnTestSound">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <span>Tes Suara</span>
+              </button>
             </div>
 
             <div class="recent-list" id="recentScanList"></div>
@@ -1400,8 +1406,8 @@
        Ambil dari Supabase Dashboard -> tombol Connect atau Settings -> API Keys
        ===================================================================== */
     const CONFIG = {
-      supabaseUrl: "https://haoogfngygyagugikdrr.supabase.co", // Contoh: https://abcdefgh.supabase.co
-      supabaseAnonKey: "sb_publishable_2nlHnBrGkRMWtVafut9vPw_Ktm35WxY", // sb_publishable_... atau legacy anon JWT (eyJ...)
+      supabaseUrl: "https://haoogfngygyagugikdrr.supabase.co", // Contoh: https://xxxxxxxxxxxx.supabase.co
+      supabaseAnonKey: "sb_publishable_2nlHnBrGkRMWtVafut9vPw_Ktm35WxY", // Pakai sb_publishable_... atau legacy anon key
       namaAplikasi: "Absen QR Spensama",
       warnaUtama: "biru"
     };
@@ -1451,20 +1457,18 @@
       try { sessionStorage.removeItem(key); } catch (e) {}
     }
 
-    // Urutan kelas & nama alami (mis. 5A, 6A, 10A) sama seperti Kode.gs
-    function sortMuridNatural(arr) {
-      return arr.slice().sort((a, b) => {
-        const ka = String(a.kelas || "");
-        const kb = String(b.kelas || "");
-        if (ka === kb) {
-          return String(a.nama || "").localeCompare(String(b.nama || ""));
-        }
-        return ka.localeCompare(kb, undefined, { numeric: true });
-      });
+    function sortKelasNatural(list) {
+      return [...list].sort((a, b) =>
+        String(a).localeCompare(String(b), "id", { numeric: true, sensitivity: "base" })
+      );
     }
 
-    function sortKelasNatural(arr) {
-      return arr.slice().sort((a, b) => String(a || "").localeCompare(String(b || ""), undefined, { numeric: true }));
+    function sortMuridNatural(list) {
+      return [...list].sort((a, b) => {
+        const kCmp = String(a.kelas || "").localeCompare(String(b.kelas || ""), "id", { numeric: true, sensitivity: "base" });
+        if (kCmp !== 0) return kCmp;
+        return String(a.nama || "").localeCompare(String(b.nama || ""), "id", { numeric: true, sensitivity: "base" });
+      });
     }
 
     const HARI_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
@@ -1487,19 +1491,6 @@
       return `${namaHari}, ${d} ${namaBulan} ${y}`;
     }
 
-    // Efek suara saat scan
-    const soundSuccess = new Audio("cashreg.wav");
-    const soundError = new Audio("camera.wav");
-
-    function playBeep(isSuccess) {
-      try {
-        const audio = isSuccess ? soundSuccess : soundError;
-        audio.currentTime = 0;
-        audio.volume = 1.0; // Volume maksimal 100%
-        audio.play().catch(() => {});
-      } catch (e) {}
-    }
-
     function showInfoModal(title, text) {
       document.getElementById("modalInfoTitle").textContent = title;
       document.getElementById("modalInfoText").textContent = text;
@@ -1518,7 +1509,7 @@
         pakaiPulang: false,
         batasMasuk: "07:00",
         pengirim: "Admin Sekolah",
-        salam: "Assalamu'alaikum Wr. Wb.",
+        salam: "Selamat pagi Bapak/Ibu",
         waHadir: false,
         passwordBawaan: false
       },
@@ -1548,21 +1539,8 @@
     };
 
     /* =====================================================================
-       KOMUNIKASI SERVER (SUPABASE POSTGREST RPC)
+       KOMUNIKASI SERVER (SUPABASE RPC)
        ===================================================================== */
-    const RPC_MAP = {
-      getInfoAwal:  { name: "get_info_awal",  params: () => ({}) },
-      loginGuru:    { name: "login_guru",     params: (a) => ({ p_password: a[0] }) },
-      logoutGuru:   { name: "logout_guru",    params: (a) => ({ p_token: a[0] }) },
-      getDataAwal:  { name: "get_data_awal",  params: (a) => ({ p_token: a[0] }) },
-      catatScan:    { name: "catat_scan",     params: (a) => ({ p_token: a[0], p_nis: a[1], p_mode: a[2] }) },
-      getKehadiran: { name: "get_kehadiran",  params: (a) => ({ p_token: a[0], p_tanggal: a[1], p_kelas: a[2] }) },
-      ubahStatus:   { name: "ubah_status",    params: (a) => ({ p_token: a[0], p_tanggal: a[1], p_nis: a[2], p_status: a[3], p_keterangan: a[4] }) },
-      tandaiAlfa:   { name: "tandai_alfa",    params: (a) => ({ p_token: a[0], p_tanggal: a[1], p_kelas: a[2] }) },
-      getRekap:     { name: "get_rekap",      params: (a) => ({ p_token: a[0], p_bulan: a[1], p_kelas: a[2] }) },
-      simpanRekap:  { name: "simpan_rekap",   params: (a) => ({ p_token: a[0], p_bulan: a[1], p_kelas: a[2] }) }
-    };
-
     let activeRequests = 0;
 
     function setLoading(isLoading) {
@@ -1575,6 +1553,199 @@
         if (activeRequests === 0) {
           bar.classList.add("hidden");
         }
+      }
+    }
+
+    // Pemetaan nama fungsi lama (Kode.gs) ke fungsi RPC PostgreSQL di Supabase
+    const RPC_MAP = {
+      getInfoAwal:  { name: "get_info_awal",  params: ()  => ({}) },
+      loginGuru:    { name: "login_guru",     params: (a) => ({ p_password: a[0] }) },
+      logoutGuru:   { name: "logout_guru",    params: (a) => ({ p_token: a[0] }) },
+      getDataAwal:  { name: "get_data_awal",  params: (a) => ({ p_token: a[0] }) },
+      catatScan:    { name: "catat_scan",     params: (a) => ({ p_token: a[0], p_nis: a[1], p_mode: a[2] }) },
+      getKehadiran: { name: "get_kehadiran",  params: (a) => ({ p_token: a[0], p_tanggal: a[1], p_kelas: a[2] }) },
+      ubahStatus:   { name: "ubah_status",    params: (a) => ({ p_token: a[0], p_tanggal: a[1], p_nis: a[2], p_status: a[3], p_keterangan: a[4] }) },
+      tandaiAlfa:   { name: "tandai_alfa",    params: (a) => ({ p_token: a[0], p_tanggal: a[1], p_kelas: a[2] }) },
+      getRekap:     { name: "get_rekap",      params: (a) => ({ p_token: a[0], p_bulan: a[1], p_kelas: a[2] }) },
+      simpanRekap:  { name: "simpan_rekap",   params: (a) => ({ p_token: a[0], p_bulan: a[1], p_kelas: a[2] }) }
+    };
+
+    // Efek suara saat scan (file WAV lokal + fallback otomatis Web Audio API)
+    const soundSuccess = new Audio("cashreg.wav");
+    const soundError = new Audio("camera.wav");
+    soundSuccess.preload = "auto";
+    soundError.preload = "auto";
+
+    const soundState = {
+      ctx: null,
+      wavUnlocked: false,
+      wavError: { success: false, error: false },
+      testTimer: null
+    };
+
+    soundSuccess.addEventListener("error", () => { soundState.wavError.success = true; });
+    soundError.addEventListener("error", () => { soundState.wavError.error = true; });
+    soundSuccess.addEventListener("ended", () => { soundSuccess.dataset.playing = "0"; });
+    soundError.addEventListener("ended", () => { soundError.dataset.playing = "0"; });
+
+    function getAudioContext() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!soundState.ctx) {
+          soundState.ctx = new AudioCtx();
+        }
+        return soundState.ctx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // Membuka kunci audio pada interaksi pengguna pertama agar boleh berbunyi otomatis saat scan
+    function unlockAudio(skipWavUnlock = false) {
+      const ctx = getAudioContext();
+      if (ctx) {
+        try {
+          if (ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+          }
+          // Mainkan buffer hening singkat agar Safari/Chrome mengizinkan audio asinkron
+          const silentBuffer = ctx.createBuffer(1, 1, 22050);
+          const source = ctx.createBufferSource();
+          source.buffer = silentBuffer;
+          source.connect(ctx.destination);
+          source.start(0);
+        } catch (e) {}
+      }
+
+      if (skipWavUnlock || soundState.wavUnlocked) return;
+      soundState.wavUnlocked = true;
+
+      [
+        { key: "success", el: soundSuccess },
+        { key: "error", el: soundError }
+      ].forEach(({ key, el }) => {
+        if (soundState.wavError[key] || el.error || el.dataset.playing === "1") return;
+        try {
+          el.muted = true;
+          const p = el.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              if (el.dataset.playing !== "1") {
+                el.pause();
+                if (el.readyState > 0) {
+                  try { el.currentTime = 0; } catch (e) {}
+                }
+              }
+              el.muted = false;
+            }).catch((err) => {
+              el.muted = false;
+              if (err && err.name === "NotSupportedError") {
+                soundState.wavError[key] = true;
+              }
+            });
+          } else {
+            el.pause();
+            if (el.readyState > 0) {
+              try { el.currentTime = 0; } catch (e) {}
+            }
+            el.muted = false;
+          }
+        } catch (e) {
+          el.muted = false;
+        }
+      });
+    }
+
+    // Buka kunci audio otomatis pada sentuhan/ketikan pertama di mana pun pada halaman
+    ["pointerdown", "keydown"].forEach((evtName) => {
+      document.addEventListener(evtName, () => unlockAudio(false), { once: true, passive: true });
+    });
+
+    function playTone(ctx, type, freq, startTime, duration, peakGain, filterFreq) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      if (filterFreq) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(filterFreq, startTime);
+        osc.connect(filter);
+        filter.connect(gain);
+      } else {
+        osc.connect(gain);
+      }
+
+      gain.connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.02);
+    }
+
+    function playSynthBeep(isSuccess) {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const trigger = () => {
+        try {
+          const now = ctx.currentTime;
+          if (isSuccess) {
+            // Nada sukses cerah (dua nada naik mirip ding mesin kasir)
+            playTone(ctx, "triangle", 1046.5, now, 0.14, 0.35);
+            playTone(ctx, "sine", 1318.5, now + 0.08, 0.32, 0.4);
+            playTone(ctx, "sine", 2637.0, now + 0.08, 0.22, 0.12);
+          } else {
+            // Nada error ganda rendah (tut-tut)
+            playTone(ctx, "sawtooth", 240, now, 0.14, 0.32, 1100);
+            playTone(ctx, "sawtooth", 185, now + 0.18, 0.24, 0.32, 950);
+          }
+        } catch (e) {}
+      };
+
+      if (ctx.state === "suspended") {
+        ctx.resume().then(trigger).catch(() => {});
+      } else {
+        trigger();
+      }
+    }
+
+    function playBeep(isSuccess) {
+      const key = isSuccess ? "success" : "error";
+      const audio = isSuccess ? soundSuccess : soundError;
+
+      // Jika file WAV tidak ada atau gagal dimuat, langsung pakai suara bawaan
+      if (soundState.wavError[key] || audio.error) {
+        playSynthBeep(isSuccess);
+        return;
+      }
+
+      try {
+        audio.dataset.playing = "1";
+        audio.muted = false;
+        audio.volume = 1.0;
+        if (audio.readyState > 0) {
+          try { audio.currentTime = 0; } catch (e) {}
+        }
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch((err) => {
+            audio.dataset.playing = "0";
+            if (err && err.name === "NotSupportedError") {
+              soundState.wavError[key] = true;
+            }
+            if (!err || err.name !== "AbortError") {
+              playSynthBeep(isSuccess);
+            }
+          });
+        }
+      } catch (e) {
+        audio.dataset.playing = "0";
+        playSynthBeep(isSuccess);
       }
     }
 
@@ -1765,6 +1936,7 @@
 
     document.getElementById("formLogin").addEventListener("submit", async (e) => {
       e.preventDefault();
+      unlockAudio(false);
       const passInput = document.getElementById("inputPassword");
       const btn = document.getElementById("btnLogin");
       const errEl = document.getElementById("loginError");
@@ -1789,6 +1961,26 @@
       state.token = res.token;
       safeStorageSet("absen_qr_token", res.token);
       await loadDataAwalAndEnter();
+    });
+
+    document.getElementById("btnTestSound").addEventListener("click", () => {
+      unlockAudio(true);
+      const btn = document.getElementById("btnTestSound");
+      const label = btn.querySelector("span");
+      if (soundState.testTimer) {
+        clearTimeout(soundState.testTimer);
+        soundState.testTimer = null;
+      }
+      if (label) label.textContent = "Suara Sukses...";
+      playBeep(true);
+      soundState.testTimer = setTimeout(() => {
+        if (label) label.textContent = "Suara Error...";
+        playBeep(false);
+        soundState.testTimer = setTimeout(() => {
+          if (label) label.textContent = "Tes Suara";
+          soundState.testTimer = null;
+        }, 700);
+      }, 650);
     });
 
     async function loadDataAwalAndEnter() {
@@ -2024,10 +2216,10 @@
       video.classList.remove("mirror");
       document.getElementById("scanReticle").classList.add("hidden");
       document.getElementById("cameraControls").classList.add("hidden");
-      document.getElementById("btnStartCamera").classList.remove("hidden");
-    }
-
-    document.getElementById("btnStartCamera").addEventListener("click", () => startCamera(state.facingMode));
+    document.getElementById("btnStartCamera").addEventListener("click", () => {
+      unlockAudio(false);
+      startCamera(state.facingMode);
+    });
     document.getElementById("btnStopCamera").addEventListener("click", stopCamera);
 
     // Ganti antara kamera belakang ("environment") dan depan ("user")
@@ -2093,8 +2285,6 @@
         state.lastScannedTime = now;
       }
 
-      playBeep(true);
-
       const murid = state.muridMap[nis];
       showScanResultCard({
         type: "loading",
@@ -2134,6 +2324,7 @@
             showRetry: Boolean(res.jaringan)
           });
         } else {
+          playBeep(true);
           state.lastFailedScanItem = null;
           const namaTampil = res.nama || (murid ? murid.nama : item.nis);
           const kelasTampil = res.kelas || (murid ? murid.kelas : "-");
@@ -2235,7 +2426,9 @@
     // Cadangan 1: Ketik NIS / Scanner USB
     document.getElementById("formManualNis").addEventListener("submit", (e) => {
       e.preventDefault();
+      unlockAudio(true);
       const input = document.getElementById("inputManualNis");
+
       const val = input.value.trim();
       if (!val) return;
       input.value = "";
@@ -2245,7 +2438,9 @@
 
     // Cadangan 2: Scan dari Foto
     document.getElementById("inputPhotoScan").addEventListener("change", (e) => {
+      unlockAudio(true);
       const file = e.target.files && e.target.files[0];
+
       const msgEl = document.getElementById("photoScanMsg");
       msgEl.classList.add("hidden");
       if (!file) return;
