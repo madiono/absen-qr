@@ -126,7 +126,6 @@
     input[type="password"],
     input[type="date"],
     input[type="month"],
-    input[type="url"],
     input[type="time"],
     select,
     textarea {
@@ -169,7 +168,7 @@
       font-weight: 700;
       padding: 6px;
       z-index: 9999;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     }
 
     .banner-warning {
@@ -184,6 +183,28 @@
       display: flex;
       align-items: center;
       gap: 10px;
+    }
+
+    .banner-success {
+      background-color: var(--hadir-bg);
+      color: #165B3C;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 16px;
+      border: 1px solid #A7E3C6;
+    }
+
+    .banner-error {
+      background-color: var(--alfa-bg);
+      color: #9B2222;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 16px;
+      border: 1px solid #F5B5B5;
     }
 
     /* Logo Circle / Image */
@@ -275,12 +296,6 @@
       text-align: left;
     }
 
-    .settings-form { max-width: 560px; }
-    .settings-form fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
-    .settings-form h3 { font-size: 16px; margin: 8px 0 12px; }
-    .settings-form input, .settings-form select { width: 100%; }
-    .settings-note { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
-
     /* Main Layout */
     .app-header {
       background-color: var(--card);
@@ -331,9 +346,9 @@
       min-height: calc(100vh - 65px);
     }
 
-    /* Navigation: Sidebar on desktop, Bottom bar on mobile */
+    /* Navigation: Sidebar di desktop, bottom bar di mobile */
     .app-nav {
-      width: 200px;
+      width: 210px;
       flex-shrink: 0;
       background-color: var(--card);
       border-right: 1px solid var(--border);
@@ -387,21 +402,25 @@
         flex-direction: row;
         border-right: none;
         border-top: 1px solid var(--border);
-        padding: 6px 8px;
+        padding: 6px 4px;
+        gap: 2px;
         z-index: 200;
         justify-content: space-around;
         box-shadow: 0 -2px 12px rgba(31, 42, 68, 0.06);
       }
 
       .nav-btn {
+        flex: 1;
+        min-width: 0;
         flex-direction: column;
         justify-content: center;
         align-items: center;
-        gap: 4px;
-        padding: 6px 4px;
-        font-size: 12px;
+        gap: 3px;
+        padding: 6px 2px;
+        font-size: 11px;
         min-height: 56px;
         border-radius: 10px;
+        white-space: nowrap;
       }
 
       .app-main {
@@ -591,8 +610,10 @@
       color: var(--text-muted);
       margin-bottom: 12px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     .recent-list {
@@ -1016,6 +1037,74 @@
       margin-top: 18px;
     }
 
+    /* Halaman Pengaturan */
+    .settings-section-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 16px;
+    }
+
+    .settings-field-full {
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 640px) {
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .settings-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .settings-logo-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .settings-logo-preview {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background-color: var(--bg);
+      flex-shrink: 0;
+      padding: 4px;
+      font-size: 20px;
+    }
+
+    .settings-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .settings-status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
     /* Print Styling */
     @media print {
       body {
@@ -1063,18 +1152,18 @@
 </head>
 <body>
 
-  <!-- Loading Indicator -->
+  <!-- Indikator Loading -->
   <div id="loadingBar" class="loading-bar hidden">Memuat...</div>
 
-  <!-- Error Config Screen -->
+  <!-- Layar Error Konfigurasi Supabase -->
   <div id="viewConfigError" class="center-screen hidden">
     <div class="card login-card">
       <h2 class="login-title" style="color: var(--alfa-text); margin-bottom: 12px;">Konfigurasi Belum Lengkap</h2>
-      <p>Project URL atau Publishable Key Supabase belum diisi. Isi bagian CONFIG di file index.html.</p>
+      <p id="configErrorDetail" style="color: var(--text-muted);">Isi <code>supabaseUrl</code> dan <code>supabaseAnonKey</code> di bagian <code>CONFIG</code> pada file <code>index.html</code>.</p>
     </div>
   </div>
 
-  <!-- Initial Connection Error Screen -->
+  <!-- Layar Error Koneksi Awal -->
   <div id="viewInitError" class="center-screen hidden">
     <div class="card login-card">
       <h2 class="login-title" style="margin-bottom: 10px;">Gagal tersambung ke server</h2>
@@ -1083,7 +1172,7 @@
     </div>
   </div>
 
-  <!-- Login Screen -->
+  <!-- Layar Login Guru -->
   <div id="viewLogin" class="center-screen hidden">
     <div class="card login-card">
       <div id="loginLogoContainer" class="logo-wrap login-logo"></div>
@@ -1102,7 +1191,7 @@
     </div>
   </div>
 
-  <!-- Main Authenticated App -->
+  <!-- Aplikasi Utama (Setelah Login) -->
   <div id="viewApp" class="hidden">
     <header class="app-header">
       <div class="header-left">
@@ -1134,16 +1223,16 @@
           <span>Kartu QR</span>
         </button>
         <button type="button" class="nav-btn" data-tab="pengaturan">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>Pengaturan</span>
         </button>
       </nav>
 
       <main class="app-main">
-        <!-- Default Password Warning -->
+        <!-- Peringatan Password Bawaan -->
         <div id="defaultPassBanner" class="banner-warning hidden">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <span>Password masih bawaan. Ganti di tab Pengaturan.</span>
+          <span>Password masih bawaan. Segera ganti di menu Pengaturan.</span>
         </div>
 
         <!-- TAB 1: SCAN -->
@@ -1177,7 +1266,7 @@
               <div class="camera-yellow-code" id="cameraYellowCode"></div>
             </div>
 
-            <!-- Result Card -->
+            <!-- Kartu Hasil Scan -->
             <div class="scan-result-card hidden" id="scanResultCard">
               <div class="res-name" id="resName">-</div>
               <div class="res-class" id="resClass">-</div>
@@ -1189,12 +1278,16 @@
 
             <div class="scan-counter">
               <span id="scanCounterText">Sudah absen hari ini: 0 dari 0 murid</span>
+              <button type="button" class="btn-secondary btn-sm" id="btnTestSound">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <span>Tes Suara</span>
+              </button>
             </div>
 
             <div class="recent-list" id="recentScanList"></div>
           </div>
 
-          <!-- Fallback Options -->
+          <!-- Opsi Cadangan -->
           <div class="fallback-grid">
             <div class="card">
               <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 10px;">Ketik NIS / Scanner USB</h3>
@@ -1337,73 +1430,113 @@
 
           <div class="qr-cards-grid" id="qrCardsGrid"></div>
         </section>
+
         <!-- TAB 5: PENGATURAN -->
         <section id="tab-pengaturan" class="hidden">
-          <form id="formPengaturan" class="card settings-form" novalidate>
-            <fieldset id="fieldsetPengaturan" disabled>
-              <h3>Identitas Sekolah</h3>
-              <div class="form-group">
-                <label for="set_NAMA_SEKOLAH">Nama sekolah</label>
-                <input id="set_NAMA_SEKOLAH" type="text" maxlength="500">
+          <div id="settingsFeedback" class="hidden"></div>
+
+          <form id="formPengaturan">
+            <!-- Identitas Sekolah -->
+            <div class="card">
+              <div class="settings-section-title">Identitas Sekolah</div>
+              <div class="settings-grid">
+                <div class="form-group">
+                  <label for="setNamaSekolah">Nama Sekolah</label>
+                  <input type="text" id="setNamaSekolah" maxlength="150" placeholder="Contoh: SMP Negeri 1 Contoh" required>
+                </div>
+                <div class="form-group">
+                  <label for="setTahunAjaran">Tahun Ajaran</label>
+                  <input type="text" id="setTahunAjaran" maxlength="50" placeholder="Contoh: 2026/2027">
+                </div>
+                <div class="form-group settings-field-full">
+                  <label for="setAlamatSekolah">Alamat Sekolah</label>
+                  <input type="text" id="setAlamatSekolah" maxlength="250" placeholder="Alamat singkat, tampil di kartu QR">
+                </div>
+                <div class="form-group settings-field-full">
+                  <label for="setLinkLogo">Link Logo (opsional)</label>
+                  <div class="settings-logo-row">
+                    <div id="settingsLogoPreview" class="logo-wrap settings-logo-preview"></div>
+                    <input type="text" id="setLinkLogo" maxlength="500" placeholder="https://... (boleh link gambar Google Drive yang dibagikan)">
+                  </div>
+                  <div class="settings-hint">Harus diawali <strong>https://</strong> atau kosongkan jika ingin memakai inisial nama sekolah.</div>
+                </div>
               </div>
-              <div class="form-group">
-                <label for="set_ALAMAT_SEKOLAH">Alamat (tampil di kartu)</label>
-                <input id="set_ALAMAT_SEKOLAH" type="text" maxlength="500">
+            </div>
+
+            <!-- Aturan Absensi -->
+            <div class="card">
+              <div class="settings-section-title">Aturan Absensi</div>
+              <div class="settings-grid">
+                <div class="form-group">
+                  <label for="setBatasJamMasuk">Batas Jam Masuk</label>
+                  <input type="time" id="setBatasJamMasuk" required>
+                  <div class="settings-hint">Scan lewat dari jam ini dicatat <strong>TERLAMBAT</strong>.</div>
+                </div>
+                <div class="form-group">
+                  <label for="setZonaWaktu">Zona Waktu</label>
+                  <select id="setZonaWaktu">
+                    <option value="Asia/Jakarta">WIB — Asia/Jakarta</option>
+                    <option value="Asia/Makassar">WITA — Asia/Makassar</option>
+                    <option value="Asia/Jayapura">WIT — Asia/Jayapura</option>
+                  </select>
+                </div>
+                <div class="form-group settings-field-full">
+                  <label for="setPakaiAbsenPulang">Pakai Absen Pulang</label>
+                  <select id="setPakaiAbsenPulang">
+                    <option value="YA">YA (tampilkan tombol Mode Pulang)</option>
+                    <option value="TIDAK">TIDAK (hanya absen masuk)</option>
+                  </select>
+                </div>
               </div>
-              <div class="form-group">
-                <label for="set_TAHUN_AJARAN">Tahun ajaran</label>
-                <input id="set_TAHUN_AJARAN" type="text" maxlength="500">
+            </div>
+
+            <!-- Pesan WhatsApp Orang Tua -->
+            <div class="card">
+              <div class="settings-section-title">Pesan WhatsApp Orang Tua</div>
+              <div class="settings-grid">
+                <div class="form-group">
+                  <label for="setPengirimWa">Nama Pengirim WA</label>
+                  <input type="text" id="setPengirimWa" maxlength="100" placeholder="Contoh: Petugas Piket">
+                </div>
+                <div class="form-group">
+                  <label for="setWaHadir">Tombol WA untuk yang Hadir</label>
+                  <select id="setWaHadir">
+                    <option value="TIDAK">TIDAK (hanya terlambat, izin, sakit, alfa)</option>
+                    <option value="YA">YA (murid hadir juga diberi tombol WA Ortu)</option>
+                  </select>
+                </div>
+                <div class="form-group settings-field-full">
+                  <label for="setSalamWa">Salam Pembuka WA</label>
+                  <input type="text" id="setSalamWa" maxlength="200" placeholder="Contoh: Assalamu'alaikum Wr. Wb. Bapak/Ibu">
+                </div>
               </div>
-              <div class="form-group">
-                <label for="set_LINK_LOGO">Link logo (https, boleh kosong)</label>
-                <input id="set_LINK_LOGO" type="url" maxlength="500" placeholder="https://...">
+            </div>
+
+            <!-- Keamanan Password Guru -->
+            <div class="card">
+              <div class="settings-section-title">Password Guru</div>
+              <div id="setPasswordStatus" class="settings-status-pill badge-BELUM">Memeriksa status password...</div>
+              <div class="settings-hint" style="margin-bottom: 14px;">Kosongkan ketiga kolom di bawah jika tidak ingin mengganti password.</div>
+              <div class="settings-grid">
+                <div class="form-group settings-field-full">
+                  <label for="setPasswordLama">Password Lama</label>
+                  <input type="password" id="setPasswordLama" autocomplete="current-password" placeholder="Masukkan password saat ini">
+                </div>
+                <div class="form-group">
+                  <label for="setPasswordBaru">Password Baru</label>
+                  <input type="password" id="setPasswordBaru" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Minimal 8 karakter">
+                </div>
+                <div class="form-group">
+                  <label for="setPasswordKonfirmasi">Ulangi Password Baru</label>
+                  <input type="password" id="setPasswordKonfirmasi" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Ketik ulang password baru">
+                </div>
               </div>
-              <h3>Aturan Absen</h3>
-              <div class="form-group">
-                <label for="set_BATAS_JAM_MASUK">Batas jam masuk (lewat dari ini terlambat)</label>
-                <input id="set_BATAS_JAM_MASUK" type="time">
-              </div>
-              <div class="form-group">
-                <label for="set_PAKAI_ABSEN_PULANG">Pakai absen pulang</label>
-                <select id="set_PAKAI_ABSEN_PULANG"><option value="YA">Ya</option><option value="TIDAK">Tidak</option></select>
-              </div>
-              <div class="form-group">
-                <label for="set_ZONA_WAKTU">Zona waktu</label>
-                <select id="set_ZONA_WAKTU"><option value="Asia/Jakarta">WIB (Asia/Jakarta)</option><option value="Asia/Makassar">WITA (Asia/Makassar)</option><option value="Asia/Jayapura">WIT (Asia/Jayapura)</option></select>
-              </div>
-              <h3>Pesan WhatsApp</h3>
-              <div class="form-group">
-                <label for="set_SALAM_WA">Salam pembuka</label>
-                <input id="set_SALAM_WA" type="text" maxlength="500">
-              </div>
-              <div class="form-group">
-                <label for="set_PENGIRIM_WA">Nama pengirim</label>
-                <input id="set_PENGIRIM_WA" type="text" maxlength="500">
-              </div>
-              <div class="form-group">
-                <label for="set_WA_UNTUK_YANG_HADIR">Tombol WA untuk murid yang hadir</label>
-                <select id="set_WA_UNTUK_YANG_HADIR"><option value="YA">Ya</option><option value="TIDAK">Tidak</option></select>
-              </div>
-              <h3>Ganti Password Guru</h3>
-              <p class="settings-note">Kosongkan jika tidak ingin mengganti. Setelah diganti, semua perangkat harus masuk ulang.</p>
-              <div class="form-group">
-                <label for="setPasswordLama">Password lama</label>
-                <input id="setPasswordLama" type="password" autocomplete="current-password">
-              </div>
-              <div class="form-group">
-                <label for="setPasswordBaru">Password baru (minimal 8 karakter)</label>
-                <input id="setPasswordBaru" type="password" autocomplete="new-password">
-              </div>
-              <div class="form-group">
-                <label for="setPasswordUlang">Ulangi password baru</label>
-                <input id="setPasswordUlang" type="password" autocomplete="new-password">
-              </div>
-              <div id="pengaturanError" class="error-text hidden" role="alert" style="margin-bottom: 12px;"></div>
-              <div class="action-bar">
-                <button type="submit" class="btn-primary">Simpan Pengaturan</button>
-                <button type="button" class="btn-secondary" id="btnMuatPengaturan">Muat Ulang</button>
-              </div>
-            </fieldset>
+            </div>
+
+            <div class="settings-actions">
+              <button type="button" class="btn-secondary" id="btnReloadPengaturan">Muat Ulang</button>
+              <button type="submit" class="btn-primary" id="btnSimpanPengaturan" disabled>Simpan Pengaturan</button>
+            </div>
           </form>
         </section>
       </main>
@@ -1471,18 +1604,18 @@
     </div>
   </div>
 
-  <!-- Hidden Canvases for QR Processing & A4 Export -->
+  <!-- Hidden Canvases untuk Pemrosesan QR & Ekspor A4 -->
   <canvas id="scanCanvas" class="hidden"></canvas>
   <canvas id="photoCanvas" class="hidden"></canvas>
 
   <script>
     /* =====================================================================
-       KONFIGURASI APLIKASI (BAGIAN A)
+       KONFIGURASI APLIKASI (SUPABASE)
+       Ambil dari Supabase Dashboard -> tombol Connect atau Settings -> API Keys
        ===================================================================== */
     const CONFIG = {
-      // Isi dua baris ini dari dashboard Supabase (lihat PANDUAN.md)
-      supabaseUrl: "https://haoogfngygyagugikdrr.supabase.co",       // contoh: https://abcdefgh.supabase.co
-      supabaseKey: "sb_publishable_2nlHnBrGkRMWtVafut9vPw_Ktm35WxY",   // diawali sb_publishable_ (JANGAN secret key)
+      supabaseUrl: "https://haoogfngygyagugikdrr.supabase.co", // Contoh: https://xxxxxxxxxxxx.supabase.co
+      supabaseAnonKey: "sb_publishable_2nlHnBrGkRMWtVafut9vPw_Ktm35WxY", // Pakai sb_publishable_... atau legacy anon key
       namaAplikasi: "Absen QR Spensama",
       warnaUtama: "biru"
     };
@@ -1532,6 +1665,20 @@
       try { sessionStorage.removeItem(key); } catch (e) {}
     }
 
+    function sortKelasNatural(list) {
+      return [...list].sort((a, b) =>
+        String(a).localeCompare(String(b), "id", { numeric: true, sensitivity: "base" })
+      );
+    }
+
+    function sortMuridNatural(list) {
+      return [...list].sort((a, b) => {
+        const kCmp = String(a.kelas || "").localeCompare(String(b.kelas || ""), "id", { numeric: true, sensitivity: "base" });
+        if (kCmp !== 0) return kCmp;
+        return String(a.nama || "").localeCompare(String(b.nama || ""), "id", { numeric: true, sensitivity: "base" });
+      });
+    }
+
     const HARI_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
     const BULAN_ID = [
       "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -1552,54 +1699,6 @@
       return `${namaHari}, ${d} ${namaBulan} ${y}`;
     }
 
-    // === GANTI FUNGSI playBeep DI SINI ===
-        const soundSuccess = new Audio("cashreg.wav");
-    const soundError = new Audio("camera.wav");
-    let audioCtx = null;
-
-    // Browser baru mengizinkan suara setelah layar disentuh / tombol ditekan
-    function bukaKunciSuara() {
-      try {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state !== "running") audioCtx.resume().catch(() => {});
-      } catch (e) {}
-      [soundSuccess, soundError].forEach(a => {
-        if (a.dataset.siap) return;
-        a.muted = true;
-        a.play().then(() => {
-          a.pause(); a.currentTime = 0; a.muted = false; a.dataset.siap = "1";
-        }).catch(() => { a.muted = false; });
-      });
-    }
-    ["click", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, bukaKunciSuara, true));
-
-    // Bunyi "bip" buatan, dipakai kalau file .wav gagal diputar
-    function bunyiCadangan(isSuccess) {
-      try {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.frequency.value = isSuccess ? 1200 : 300;
-        gain.gain.value = 0.3;
-        osc.connect(gain).connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + (isSuccess ? 0.15 : 0.5));
-      } catch (e) {}
-    }
-
-    function playBeep(isSuccess) {
-      const audio = isSuccess ? soundSuccess : soundError;
-      try {
-        audio.muted = false;
-        audio.currentTime = 0;
-        audio.volume = 1.0; // Volume maksimal 100%
-        audio.play().catch(err => {
-          console.warn("Suara gagal diputar:", audio.src, err.name);
-          bunyiCadangan(isSuccess);
-        });
-      } catch (e) { bunyiCadangan(isSuccess); }
-    }
-    // === SAMPAI SINI ===
-
     function showInfoModal(title, text) {
       document.getElementById("modalInfoTitle").textContent = title;
       document.getElementById("modalInfoText").textContent = text;
@@ -1618,7 +1717,7 @@
         pakaiPulang: false,
         batasMasuk: "07:00",
         pengirim: "Admin Sekolah",
-        salam: "Assalamu'alaikum Wr. Wb.",
+        salam: "Selamat pagi Bapak/Ibu",
         waHadir: false,
         passwordBawaan: false
       },
@@ -1644,11 +1743,193 @@
       kehadiranData: [],
       rekapData: null,
       ubahTargetNis: null,
-      ubahSelectedStatus: "HADIR"
+      ubahSelectedStatus: "HADIR",
+      pengaturanLoaded: false
     };
 
     /* =====================================================================
-       KOMUNIKASI SERVER (B3 - PERSIS SESUAI SPESIFIKASI)
+       EFEK SUARA (FILE WAV LOKAL + FALLBACK OTOMATIS WEB AUDIO API)
+       ===================================================================== */
+    const soundSuccess = new Audio("cashreg.wav");
+    const soundError = new Audio("camera.wav");
+    soundSuccess.preload = "auto";
+    soundError.preload = "auto";
+
+    const soundState = {
+      ctx: null,
+      wavUnlocked: false,
+      wavError: { success: false, error: false },
+      testTimer: null
+    };
+
+    soundSuccess.addEventListener("error", () => { soundState.wavError.success = true; });
+    soundError.addEventListener("error", () => { soundState.wavError.error = true; });
+    soundSuccess.addEventListener("ended", () => { soundSuccess.dataset.playing = "0"; });
+    soundError.addEventListener("ended", () => { soundError.dataset.playing = "0"; });
+
+    function getAudioContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!soundState.ctx) {
+        try {
+          soundState.ctx = new AudioCtx();
+        } catch (e) {
+          return null;
+        }
+      }
+      return soundState.ctx;
+    }
+
+    // Membuka kunci audio pada interaksi pengguna pertama agar boleh berbunyi otomatis saat scan
+    function unlockAudio(skipWavUnlock = false) {
+      const ctx = getAudioContext();
+      if (ctx) {
+        try {
+          if (ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+          }
+          // Buffer hening singkat agar Safari/Chrome mengizinkan audio asinkron
+          const silentBuffer = ctx.createBuffer(1, 1, 22050);
+          const source = ctx.createBufferSource();
+          source.buffer = silentBuffer;
+          source.connect(ctx.destination);
+          source.start(0);
+        } catch (e) {}
+      }
+
+      if (skipWavUnlock || soundState.wavUnlocked) return;
+      soundState.wavUnlocked = true;
+
+      [
+        { key: "success", el: soundSuccess },
+        { key: "error", el: soundError }
+      ].forEach(({ key, el }) => {
+        if (soundState.wavError[key] || el.error || el.dataset.playing === "1") return;
+        try {
+          el.muted = true;
+          const p = el.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              if (el.dataset.playing !== "1") {
+                el.pause();
+                if (el.readyState > 0) {
+                  try { el.currentTime = 0; } catch (e) {}
+                }
+              }
+              el.muted = false;
+            }).catch((err) => {
+              el.muted = false;
+              if (err && err.name === "NotSupportedError") {
+                soundState.wavError[key] = true;
+              }
+            });
+          } else {
+            el.pause();
+            if (el.readyState > 0) {
+              try { el.currentTime = 0; } catch (e) {}
+            }
+            el.muted = false;
+          }
+        } catch (e) {
+          el.muted = false;
+        }
+      });
+    }
+
+    // Buka kunci audio otomatis pada sentuhan/ketikan pertama di mana pun pada halaman
+    ["pointerdown", "keydown"].forEach((evtName) => {
+      document.addEventListener(evtName, () => unlockAudio(false), { once: true, passive: true });
+    });
+
+    function playTone(ctx, type, freq, startTime, duration, peakGain, filterFreq) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      if (filterFreq) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(filterFreq, startTime);
+        osc.connect(filter);
+        filter.connect(gain);
+      } else {
+        osc.connect(gain);
+      }
+
+      gain.connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.02);
+    }
+
+    function playSynthBeep(isSuccess) {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const trigger = () => {
+        try {
+          const now = ctx.currentTime;
+          if (isSuccess) {
+            // Nada sukses cerah (dua nada naik mirip ding mesin kasir)
+            playTone(ctx, "triangle", 1046.5, now, 0.14, 0.35);
+            playTone(ctx, "sine", 1318.5, now + 0.08, 0.32, 0.4);
+            playTone(ctx, "sine", 2637.0, now + 0.08, 0.22, 0.12);
+          } else {
+            // Nada error ganda rendah (tut-tut)
+            playTone(ctx, "sawtooth", 240, now, 0.14, 0.32, 1100);
+            playTone(ctx, "sawtooth", 185, now + 0.18, 0.24, 0.32, 950);
+          }
+        } catch (e) {}
+      };
+
+      if (ctx.state === "suspended") {
+        ctx.resume().then(trigger).catch(() => {});
+      } else {
+        trigger();
+      }
+    }
+
+    function playBeep(isSuccess) {
+      const key = isSuccess ? "success" : "error";
+      const audio = isSuccess ? soundSuccess : soundError;
+
+      // Jika file WAV tidak ada atau gagal dimuat, langsung pakai suara bawaan
+      if (soundState.wavError[key] || audio.error) {
+        playSynthBeep(isSuccess);
+        return;
+      }
+
+      try {
+        audio.dataset.playing = "1";
+        audio.muted = false;
+        audio.volume = 1.0;
+        if (audio.readyState > 0) {
+          try { audio.currentTime = 0; } catch (e) {}
+        }
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch((err) => {
+            audio.dataset.playing = "0";
+            if (err && err.name === "NotSupportedError") {
+              soundState.wavError[key] = true;
+            }
+            if (!err || err.name !== "AbortError") {
+              playSynthBeep(isSuccess);
+            }
+          });
+        }
+      } catch (e) {
+        audio.dataset.playing = "0";
+        playSynthBeep(isSuccess);
+      }
+    }
+
+    /* =====================================================================
+       KOMUNIKASI SERVER (SUPABASE RPC)
        ===================================================================== */
     let activeRequests = 0;
 
@@ -1665,38 +1946,85 @@
       }
     }
 
-    // Nama fungsi di aplikasi -> [nama fungsi di Supabase, nama parameternya]
-    const RPC = {
-      getInfoAwal:  ["get_info_awal", []],
-      loginGuru:    ["login_guru",    ["p_password"]],
-      getDataAwal:  ["get_data_awal", ["p_token"]],
-      catatScan:    ["catat_scan",    ["p_token", "p_nis", "p_mode"]],
-      getKehadiran: ["get_kehadiran", ["p_token", "p_tanggal", "p_kelas"]],
-      ubahStatus:   ["ubah_status",   ["p_token", "p_tanggal", "p_nis", "p_status", "p_keterangan"]],
-      tandaiAlfa:   ["tandai_alfa",   ["p_token", "p_tanggal", "p_kelas"]],
-      getRekap:     ["get_rekap",     ["p_token", "p_bulan", "p_kelas"]],
-      simpanRekap:  ["simpan_rekap",  ["p_token", "p_bulan", "p_kelas"]],
-      getPengaturan:    ["get_pengaturan",    ["p_token"]],
-      simpanPengaturan: ["simpan_pengaturan", ["p_token", "p_data", "p_password_lama", "p_password_baru"]]
+    // Pemetaan lengkap seluruh fungsi ke RPC PostgreSQL di Supabase
+    const RPC_MAP = {
+      getInfoAwal:      { name: "get_info_awal",     params: ()  => ({}) },
+      loginGuru:        { name: "login_guru",        params: (a) => ({ p_password: a[0] }) },
+      logoutGuru:       { name: "logout_guru",       params: (a) => ({ p_token: a[0] }) },
+      getDataAwal:      { name: "get_data_awal",     params: (a) => ({ p_token: a[0] }) },
+      catatScan:        { name: "catat_scan",        params: (a) => ({ p_token: a[0], p_nis: a[1], p_mode: a[2] }) },
+      getKehadiran:     { name: "get_kehadiran",     params: (a) => ({ p_token: a[0], p_tanggal: a[1], p_kelas: a[2] }) },
+      ubahStatus:       { name: "ubah_status",       params: (a) => ({ p_token: a[0], p_tanggal: a[1], p_nis: a[2], p_status: a[3], p_keterangan: a[4] }) },
+      tandaiAlfa:       { name: "tandai_alfa",       params: (a) => ({ p_token: a[0], p_tanggal: a[1], p_kelas: a[2] }) },
+      getRekap:         { name: "get_rekap",         params: (a) => ({ p_token: a[0], p_bulan: a[1], p_kelas: a[2] }) },
+      simpanRekap:      { name: "simpan_rekap",      params: (a) => ({ p_token: a[0], p_bulan: a[1], p_kelas: a[2] }) },
+      getPengaturan:    { name: "get_pengaturan",    params: (a) => ({ p_token: a[0] }) },
+      simpanPengaturan: { name: "simpan_pengaturan", params: (a) => ({ p_token: a[0], p_data: a[1] }) }
     };
 
-    async function api(fn, args) {
+    function isLegacyJwt(key) {
+      return typeof key === "string" && key.startsWith("eyJ") && key.split(".").length === 3;
+    }
+
+    function isServiceRoleJwt(key) {
+      if (!isLegacyJwt(key)) return false;
       try {
-        const [namaRpc, params] = RPC[fn];
-        const body = {};
-        params.forEach((p, i) => { body[p] = (args || [])[i]; });
-        const baseUrl = CONFIG.supabaseUrl.trim().replace(/\/+$/, "");
-        const r = await fetch(`${baseUrl}/rest/v1/rpc/${namaRpc}`, {
+        const b64 = key.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(atob(b64));
+        return payload && payload.role === "service_role";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function api(fn, args) {
+      const spec = RPC_MAP[fn];
+      if (!spec) {
+        return { ok: false, pesan: "Fungsi tidak dikenal." };
+      }
+
+      const baseUrl = String(CONFIG.supabaseUrl || "").trim().replace(/\/+$/, "");
+      const key = String(CONFIG.supabaseAnonKey || "").trim();
+      const endpoint = `${baseUrl}/rest/v1/rpc/${spec.name}`;
+
+      const headers = {
+        "Content-Type": "application/json",
+        "apikey": key
+      };
+      // Publishable key baru (sb_publishable_...) bukan JWT, sehingga Authorization: Bearer
+      // hanya dikirim untuk legacy anon key berbentuk JWT (eyJ...).
+      if (isLegacyJwt(key)) {
+        headers["Authorization"] = `Bearer ${key}`;
+      }
+
+      try {
+        const r = await fetch(endpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "apikey": CONFIG.supabaseKey.trim() },
-          body: JSON.stringify(body)
+          headers: headers,
+          body: JSON.stringify(spec.params(args || []))
         });
-        const data = await r.json();
-        if (!r.ok) {
-          // jaringan: true memunculkan tombol "Coba Lagi" bila server sedang bermasalah
-          return { ok: false, jaringan: r.status >= 500, pesan: "Terjadi kesalahan: " + (data.message || r.status) };
+
+        let data = null;
+        try {
+          data = await r.json();
+        } catch (parseErr) {
+          data = null;
         }
-        return data;
+
+        if (!r.ok) {
+          if (r.status === 401 || r.status === 403) {
+            return { ok: false, pesan: "Kunci Supabase tidak valid atau akses ditolak. Pastikan memakai publishable/anon key." };
+          }
+          if (r.status === 404) {
+            return { ok: false, pesan: `Fungsi database "${spec.name}" tidak ditemukan. Pastikan supabase_schema.sql sudah dijalankan.` };
+          }
+          return {
+            ok: false,
+            pesan: (data && data.message) ? data.message : `Server Supabase mengembalikan error (${r.status}).`
+          };
+        }
+
+        return data || { ok: false, pesan: "Respons server kosong." };
       } catch (e) {
         return { ok: false, jaringan: true, pesan: "Koneksi bermasalah. Coba lagi." };
       }
@@ -1762,9 +2090,25 @@
       document.getElementById("loginAppName").textContent = CONFIG.namaAplikasi;
       document.getElementById("headerAppName").textContent = CONFIG.namaAplikasi;
 
-      // Validasi konfigurasi Supabase
-      if (!/^https?:\/\//.test(CONFIG.supabaseUrl) ||
-          !CONFIG.supabaseKey || CONFIG.supabaseKey.includes("TEMPEL_")) {
+      // Validasi URL & API Key Supabase
+      const sbUrl = String(CONFIG.supabaseUrl || "").trim();
+      const sbKey = String(CONFIG.supabaseAnonKey || "").trim();
+      const configDetail = document.getElementById("configErrorDetail");
+
+      if (!sbUrl ||
+          sbUrl.includes("TEMPEL_SUPABASE_URL") ||
+          !sbUrl.startsWith("https://") ||
+          !sbKey ||
+          sbKey.includes("TEMPEL_SUPABASE_") ||
+          sbKey.length < 20) {
+        configDetail.innerHTML = "Isi <code>supabaseUrl</code> dan <code>supabaseAnonKey</code> (publishable key) di bagian <code>CONFIG</code> pada file <code>index.html</code>.";
+        showView("viewConfigError");
+        return;
+      }
+
+      // Cegah penggunaan secret/service_role key secara tidak sengaja di browser
+      if (sbKey.startsWith("sb_secret_") || isServiceRoleJwt(sbKey)) {
+        configDetail.innerHTML = "<strong>PERINGATAN KEAMANAN:</strong> Jangan pakai secret / service_role key di frontend! Ganti dengan <code>sb_publishable_...</code> atau legacy <code>anon</code> key.";
         showView("viewConfigError");
         return;
       }
@@ -1805,6 +2149,7 @@
 
     document.getElementById("formLogin").addEventListener("submit", async (e) => {
       e.preventDefault();
+      unlockAudio(false);
       const passInput = document.getElementById("inputPassword");
       const btn = document.getElementById("btnLogin");
       const errEl = document.getElementById("loginError");
@@ -1831,6 +2176,26 @@
       await loadDataAwalAndEnter();
     });
 
+    document.getElementById("btnTestSound").addEventListener("click", () => {
+      unlockAudio(true);
+      const btn = document.getElementById("btnTestSound");
+      const label = btn.querySelector("span");
+      if (soundState.testTimer) {
+        clearTimeout(soundState.testTimer);
+        soundState.testTimer = null;
+      }
+      if (label) label.textContent = "Suara Sukses...";
+      playBeep(true);
+      soundState.testTimer = setTimeout(() => {
+        if (label) label.textContent = "Suara Error...";
+        playBeep(false);
+        soundState.testTimer = setTimeout(() => {
+          if (label) label.textContent = "Tes Suara";
+          soundState.testTimer = null;
+        }, 700);
+      }, 650);
+    });
+
     async function loadDataAwalAndEnter() {
       const res = await callApi("getDataAwal", [state.token], true);
       if (!res) return;
@@ -1846,8 +2211,8 @@
 
       state.tanggalServer = res.tanggal || "";
       state.jamServer = res.jam || "";
-      state.kelasList = Array.isArray(res.kelas) ? res.kelas : [];
-      state.muridList = Array.isArray(res.murid) ? res.murid : [];
+      state.kelasList = sortKelasNatural(Array.isArray(res.kelas) ? res.kelas : []);
+      state.muridList = sortMuridNatural(Array.isArray(res.murid) ? res.murid : []);
       state.sudahMap = res.sudah || {};
 
       state.muridMap = {};
@@ -1855,21 +2220,13 @@
         state.muridMap[String(m.nis).trim()] = m;
       });
 
-      // Header Date & Warning Password Bawaan
+      // Header Date & Peringatan Password Bawaan
       document.getElementById("headerDate").textContent = formatTanggalIndo(state.tanggalServer);
-      if (state.infoAwal.passwordBawaan) {
-        document.getElementById("defaultPassBanner").classList.remove("hidden");
-      } else {
-        document.getElementById("defaultPassBanner").classList.add("hidden");
-      }
+      document.getElementById("defaultPassBanner").classList.toggle("hidden", !state.infoAwal.passwordBawaan);
 
-      // Mode Pulang Visibility
+      // Visibilitas Mode Pulang
       const btnPulang = document.getElementById("btnModePulang");
-      if (state.infoAwal.pakaiPulang) {
-        btnPulang.classList.remove("hidden");
-      } else {
-        btnPulang.classList.add("hidden");
-      }
+      btnPulang.classList.toggle("hidden", !state.infoAwal.pakaiPulang);
       setScanMode("MASUK");
 
       populateFilters();
@@ -1879,10 +2236,14 @@
     }
 
     document.getElementById("btnLogout").addEventListener("click", () => {
+      const oldToken = state.token;
       stopCamera();
       state.token = null;
       safeStorageRemove("absen_qr_token");
       showView("viewLogin");
+      if (oldToken) {
+        api("logoutGuru", [oldToken]).catch(() => {});
+      }
     });
 
     /* =====================================================================
@@ -1918,7 +2279,7 @@
     });
 
     function populateFilters() {
-      // Kehadiran Filters
+      // Filter Kehadiran
       const tglInput = document.getElementById("filterTanggal");
       tglInput.value = state.tanggalServer;
       tglInput.max = state.tanggalServer;
@@ -1927,7 +2288,7 @@
       selKehadiran.innerHTML = `<option value="SEMUA">Semua Kelas</option>` +
         state.kelasList.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
 
-      // Rekap Filters
+      // Filter Rekap
       const blnInput = document.getElementById("filterBulanRekap");
       blnInput.value = state.tanggalServer ? state.tanggalServer.substring(0, 7) : "";
 
@@ -1935,13 +2296,13 @@
       selRekap.innerHTML = `<option value="SEMUA">Semua Kelas</option>` +
         state.kelasList.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
 
-      // Kartu Filters
+      // Filter Kartu QR
       const selKartu = document.getElementById("filterKelasKartu");
       selKartu.innerHTML = state.kelasList.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
     }
 
     /* =====================================================================
-       B6. HALAMAN SCAN (KAMERA DEPAN & BELAKANG, ANTREAN, KETIK NIS, SCAN FOTO)
+       HALAMAN SCAN (KAMERA DEPAN & BELAKANG, ANTREAN, KETIK NIS, SCAN FOTO)
        ===================================================================== */
     function setScanMode(mode) {
       state.scanMode = mode;
@@ -1965,7 +2326,7 @@
       }
     }
 
-    // Menyalakan kamera dengan dukungan penuh kamera belakang & depan menggunakan facingMode
+    // Menyalakan kamera dengan dukungan kamera belakang & depan menggunakan facingMode
     async function startCamera(targetFacingMode) {
       const yellowBox = document.getElementById("cameraYellowBox");
       const yellowCode = document.getElementById("cameraYellowCode");
@@ -2003,7 +2364,6 @@
         return;
       }
 
-      // Langkah 2: Sembunyikan kotak kuning, pasang stream, play()
       state.cameraStream = stream;
       yellowBox.classList.add("hidden");
       btnStart.classList.add("hidden");
@@ -2020,7 +2380,6 @@
         console.log("Video play info:", e);
       }
 
-      // Langkah 3: Pembacaan QR & Enumerate Devices (masing-masing try/catch sendiri)
       try {
         startQrLoop();
       } catch (e) {
@@ -2032,11 +2391,7 @@
           const devices = await navigator.mediaDevices.enumerateDevices();
           state.videoDevices = devices.filter(d => d.kind === "videoinput");
           const btnSwitch = document.getElementById("btnSwitchCamera");
-          if (state.videoDevices.length > 1) {
-            btnSwitch.classList.remove("hidden");
-          } else {
-            btnSwitch.classList.add("hidden");
-          }
+          btnSwitch.classList.toggle("hidden", state.videoDevices.length <= 1);
         }
       } catch (e) {
         console.log("Enumerate devices error:", e);
@@ -2067,7 +2422,10 @@
       document.getElementById("btnStartCamera").classList.remove("hidden");
     }
 
-    document.getElementById("btnStartCamera").addEventListener("click", () => startCamera(state.facingMode));
+    document.getElementById("btnStartCamera").addEventListener("click", () => {
+      unlockAudio(false);
+      startCamera(state.facingMode);
+    });
     document.getElementById("btnStopCamera").addEventListener("click", stopCamera);
 
     // Ganti antara kamera belakang ("environment") dan depan ("user")
@@ -2133,8 +2491,6 @@
         state.lastScannedTime = now;
       }
 
-      playBeep(true);
-
       const murid = state.muridMap[nis];
       showScanResultCard({
         type: "loading",
@@ -2174,6 +2530,7 @@
             showRetry: Boolean(res.jaringan)
           });
         } else {
+          playBeep(true);
           state.lastFailedScanItem = null;
           const namaTampil = res.nama || (murid ? murid.nama : item.nis);
           const kelasTampil = res.kelas || (murid ? murid.kelas : "-");
@@ -2275,6 +2632,7 @@
     // Cadangan 1: Ketik NIS / Scanner USB
     document.getElementById("formManualNis").addEventListener("submit", (e) => {
       e.preventDefault();
+      unlockAudio(true);
       const input = document.getElementById("inputManualNis");
       const val = input.value.trim();
       if (!val) return;
@@ -2285,6 +2643,7 @@
 
     // Cadangan 2: Scan dari Foto
     document.getElementById("inputPhotoScan").addEventListener("change", (e) => {
+      unlockAudio(true);
       const file = e.target.files && e.target.files[0];
       const msgEl = document.getElementById("photoScanMsg");
       msgEl.classList.add("hidden");
@@ -2337,7 +2696,7 @@
     });
 
     /* =====================================================================
-       B7. HALAMAN KEHADIRAN
+       HALAMAN KEHADIRAN
        ===================================================================== */
     async function loadKehadiran() {
       const tanggal = document.getElementById("filterTanggal").value || state.tanggalServer;
@@ -2358,7 +2717,7 @@
       document.getElementById("sumAlfa").textContent = r.alfa || 0;
       document.getElementById("sumBelum").textContent = r.belum || 0;
 
-      state.kehadiranData = Array.isArray(res.daftar) ? res.daftar : [];
+      state.kehadiranData = sortMuridNatural(Array.isArray(res.daftar) ? res.daftar : []);
 
       // Sinkronkan sudahMap jika tanggal yang dibuka adalah hari ini
       if (tanggal === state.tanggalServer && kelas === "SEMUA") {
@@ -2629,26 +2988,21 @@
       document.getElementById("modalLaporan").classList.add("hidden");
     });
 
-    document.getElementById("btnCopyLaporan").addEventListener("click", async () => {
+    document.getElementById("btnCopyLaporan").addEventListener("click", () => {
       const ta = document.getElementById("textareaLaporan");
       const statusEl = document.getElementById("laporanCopyStatus");
+      ta.select();
+      ta.setSelectionRange(0, 99999);
       try {
-        await navigator.clipboard.writeText(ta.value);
-        statusEl.textContent = "Laporan berhasil disalin.";
-      } catch (e) {
-        ta.select();
-        ta.setSelectionRange(0, 99999);
-        try {
-          document.execCommand("copy");
-          statusEl.textContent = "Laporan berhasil disalin.";
-        } catch (err) {
-          statusEl.textContent = "Silakan salin teks secara manual.";
-        }
+        const ok = document.execCommand("copy");
+        statusEl.textContent = ok ? "Laporan berhasil disalin." : "Silakan salin teks secara manual.";
+      } catch (err) {
+        statusEl.textContent = "Silakan salin teks secara manual.";
       }
     });
 
     /* =====================================================================
-       B8. HALAMAN REKAP
+       HALAMAN REKAP
        ===================================================================== */
     async function loadRekap() {
       const bulan = document.getElementById("filterBulanRekap").value;
@@ -2661,10 +3015,10 @@
         return;
       }
 
-      state.rekapData = res;
+      const baris = sortMuridNatural(Array.isArray(res.baris) ? res.baris : []);
+      state.rekapData = Object.assign({}, res, { baris });
       document.getElementById("rekapHariTercatat").textContent = `Hari tercatat: ${res.hariTercatat || 0}`;
 
-      const baris = Array.isArray(res.baris) ? res.baris : [];
       const tbody = document.getElementById("tbodyRekap");
       const tfoot = document.getElementById("tfootRekap");
       const attBanner = document.getElementById("rekapAttentionBanner");
@@ -2786,7 +3140,7 @@
     });
 
     /* =====================================================================
-       B9. HALAMAN KARTU QR & EKSPOR PNG A4
+       HALAMAN KARTU QR & EKSPOR PNG A4
        ===================================================================== */
     function generateQrDataUrl(text) {
       if (typeof qrcode === "undefined") return "";
@@ -3087,107 +3441,232 @@
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
 
+    /* =====================================================================
+       HALAMAN PENGATURAN (SIMPAN LANGSUNG KE TABEL pengaturan SUPABASE)
+       ===================================================================== */
+    function formatLogoPreviewUrl(url) {
+      const u = String(url || "").trim();
+      if (!/^https:\/\//i.test(u)) return "";
+      if (/google\.com/i.test(u)) {
+        const m = u.match(/\/d\/([A-Za-z0-9_-]{20,})/) || u.match(/[?&]id=([A-Za-z0-9_-]{20,})/);
+        if (m) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w400`;
+      }
+      return u;
+    }
+
+    function updateSettingsLogoPreview() {
+      const rawUrl = document.getElementById("setLinkLogo").value.trim();
+      const namaSekolah = document.getElementById("setNamaSekolah").value.trim() || state.infoAwal.sekolah || "S";
+      renderLogo(document.getElementById("settingsLogoPreview"), formatLogoPreviewUrl(rawUrl), namaSekolah);
+    }
+
+    function setSettingsFeedback(type, text) {
+      const box = document.getElementById("settingsFeedback");
+      if (!text) {
+        box.className = "hidden";
+        box.textContent = "";
+        return;
+      }
+      box.className = type === "success" ? "banner-success" : "banner-error";
+      box.textContent = text;
+    }
+
+    function updateSettingsPasswordStatus(isDefault) {
+      const pill = document.getElementById("setPasswordStatus");
+      if (isDefault) {
+        pill.className = "settings-status-pill badge-TERLAMBAT";
+        pill.textContent = "Password masih bawaan — disarankan segera diganti";
+      } else {
+        pill.className = "settings-status-pill badge-HADIR";
+        pill.textContent = "Password kustom sudah aktif";
+      }
+    }
+
+    function clearSettingsPasswordInputs() {
+      document.getElementById("setPasswordLama").value = "";
+      document.getElementById("setPasswordBaru").value = "";
+      document.getElementById("setPasswordKonfirmasi").value = "";
+    }
+
+    function applyUpdatedInfoToUi(info, tanggalBaru, jamBaru) {
+      if (info && typeof info === "object") {
+        state.infoAwal = Object.assign(state.infoAwal, info);
+      }
+      if (tanggalBaru) {
+        state.tanggalServer = tanggalBaru;
+        const tglInput = document.getElementById("filterTanggal");
+        if (tglInput) tglInput.max = tanggalBaru;
+      }
+      if (jamBaru) {
+        state.jamServer = jamBaru;
+      }
+
+      document.getElementById("loginSchoolName").textContent = state.infoAwal.sekolah || "Sekolah";
+      document.getElementById("loginSchoolYear").textContent = state.infoAwal.tahun ? `Tahun Ajaran ${state.infoAwal.tahun}` : "";
+      document.getElementById("headerDate").textContent = formatTanggalIndo(state.tanggalServer);
+      renderLogo(document.getElementById("loginLogoContainer"), state.infoAwal.logo, state.infoAwal.sekolah);
+      renderLogo(document.getElementById("headerLogoContainer"), state.infoAwal.logo, state.infoAwal.sekolah);
+
+      document.getElementById("defaultPassBanner").classList.toggle("hidden", !state.infoAwal.passwordBawaan);
+      updateSettingsPasswordStatus(Boolean(state.infoAwal.passwordBawaan));
+
+      const btnPulang = document.getElementById("btnModePulang");
+      if (state.infoAwal.pakaiPulang) {
+        btnPulang.classList.remove("hidden");
+      } else {
+        btnPulang.classList.add("hidden");
+        if (state.scanMode === "PULANG") {
+          setScanMode("MASUK");
+        }
+      }
+    }
+
+    async function loadPengaturan() {
+      const btnSimpan = document.getElementById("btnSimpanPengaturan");
+      const btnReload = document.getElementById("btnReloadPengaturan");
+      setSettingsFeedback("", "");
+      clearSettingsPasswordInputs();
+      btnSimpan.disabled = true;
+      btnReload.disabled = true;
+      state.pengaturanLoaded = false;
+
+      const res = await callApi("getPengaturan", [state.token], true);
+      btnReload.disabled = false;
+
+      if (!res) return;
+      if (!res.ok) {
+        setSettingsFeedback("error", res.pesan || "Gagal memuat pengaturan.");
+        return;
+      }
+
+      const p = res.pengaturan || {};
+      document.getElementById("setNamaSekolah").value = p.NAMA_SEKOLAH || "";
+      document.getElementById("setAlamatSekolah").value = p.ALAMAT_SEKOLAH || "";
+      document.getElementById("setTahunAjaran").value = p.TAHUN_AJARAN || "";
+      document.getElementById("setLinkLogo").value = p.LINK_LOGO || "";
+      document.getElementById("setBatasJamMasuk").value = p.BATAS_JAM_MASUK || "07:00";
+      document.getElementById("setPakaiAbsenPulang").value = p.PAKAI_ABSEN_PULANG === "YA" ? "YA" : "TIDAK";
+      document.getElementById("setPengirimWa").value = p.PENGIRIM_WA || "";
+      document.getElementById("setSalamWa").value = p.SALAM_WA || "";
+      document.getElementById("setWaHadir").value = p.WA_UNTUK_YANG_HADIR === "YA" ? "YA" : "TIDAK";
+
+      // Pastikan opsi zona waktu kustom dari database tetap tampil terpilih
+      const selZona = document.getElementById("setZonaWaktu");
+      const zonaDb = p.ZONA_WAKTU || "Asia/Jakarta";
+      if (!Array.from(selZona.options).some(opt => opt.value === zonaDb)) {
+        const opt = document.createElement("option");
+        opt.value = zonaDb;
+        opt.textContent = zonaDb;
+        selZona.appendChild(opt);
+      }
+      selZona.value = zonaDb;
+
+      updateSettingsPasswordStatus(Boolean(res.passwordBawaan));
+      updateSettingsLogoPreview();
+
+      state.pengaturanLoaded = true;
+      btnSimpan.disabled = false;
+    }
+
+    document.getElementById("setLinkLogo").addEventListener("input", updateSettingsLogoPreview);
+    document.getElementById("setNamaSekolah").addEventListener("input", updateSettingsLogoPreview);
+    document.getElementById("btnReloadPengaturan").addEventListener("click", loadPengaturan);
+
+    document.getElementById("formPengaturan").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.pengaturanLoaded) return;
+
+      setSettingsFeedback("", "");
+
+      const namaSekolah = document.getElementById("setNamaSekolah").value.trim();
+      const alamatSekolah = document.getElementById("setAlamatSekolah").value.trim();
+      const tahunAjaran = document.getElementById("setTahunAjaran").value.trim();
+      const linkLogo = document.getElementById("setLinkLogo").value.trim();
+      const batasJamMasuk = document.getElementById("setBatasJamMasuk").value.trim();
+      const zonaWaktu = document.getElementById("setZonaWaktu").value;
+      const pakaiPulang = document.getElementById("setPakaiAbsenPulang").value;
+      const pengirimWa = document.getElementById("setPengirimWa").value.trim();
+      const salamWa = document.getElementById("setSalamWa").value.trim();
+      const waHadir = document.getElementById("setWaHadir").value;
+
+      const pwLama = document.getElementById("setPasswordLama").value.trim();
+      const pwBaru = document.getElementById("setPasswordBaru").value.trim();
+      const pwKonfirm = document.getElementById("setPasswordKonfirmasi").value.trim();
+
+      if (!namaSekolah) {
+        setSettingsFeedback("error", "Nama sekolah wajib diisi.");
+        return;
+      }
+      if (linkLogo && !/^https:\/\//i.test(linkLogo)) {
+        setSettingsFeedback("error", "Link logo harus diawali https:// atau dikosongkan.");
+        return;
+      }
+      if (!/^\d{2}:\d{2}$/.test(batasJamMasuk)) {
+        setSettingsFeedback("error", "Batas jam masuk tidak valid. Gunakan format JJ:MM.");
+        return;
+      }
+      if (pwBaru || pwKonfirm) {
+        if (!pwLama) {
+          setSettingsFeedback("error", "Masukkan password lama untuk mengganti password.");
+          return;
+        }
+        if (pwBaru.length < 8) {
+          setSettingsFeedback("error", "Password baru minimal 8 karakter.");
+          return;
+        }
+        if (pwBaru !== pwKonfirm) {
+          setSettingsFeedback("error", "Konfirmasi password baru tidak sama.");
+          return;
+        }
+      }
+
+      const payload = {
+        NAMA_SEKOLAH: namaSekolah,
+        ALAMAT_SEKOLAH: alamatSekolah,
+        TAHUN_AJARAN: tahunAjaran,
+        LINK_LOGO: linkLogo,
+        BATAS_JAM_MASUK: batasJamMasuk,
+        ZONA_WAKTU: zonaWaktu,
+        PAKAI_ABSEN_PULANG: pakaiPulang,
+        PENGIRIM_WA: pengirimWa,
+        SALAM_WA: salamWa,
+        WA_UNTUK_YANG_HADIR: waHadir
+      };
+
+      if (pwBaru) {
+        payload.PASSWORD_LAMA = pwLama;
+        payload.PASSWORD_BARU = pwBaru;
+      }
+
+      const btnSimpan = document.getElementById("btnSimpanPengaturan");
+      const btnReload = document.getElementById("btnReloadPengaturan");
+      btnSimpan.disabled = true;
+      btnReload.disabled = true;
+
+      const res = await callApi("simpanPengaturan", [state.token, payload], true);
+
+      btnSimpan.disabled = false;
+      btnReload.disabled = false;
+
+      if (!res) return;
+      if (!res.ok) {
+        setSettingsFeedback("error", res.pesan || "Gagal menyimpan pengaturan.");
+        showInfoModal("Gagal Menyimpan", res.pesan || "Pengaturan belum tersimpan.");
+        return;
+      }
+
+      clearSettingsPasswordInputs();
+      applyUpdatedInfoToUi(res.info, res.tanggal, res.jam);
+      updateSettingsLogoPreview();
+      setSettingsFeedback("success", res.pesan || "Pengaturan berhasil disimpan.");
+      showInfoModal("Berhasil", res.pesan || "Pengaturan berhasil disimpan.");
+    });
+
     document.getElementById("btnTutupInfo").addEventListener("click", () => {
       document.getElementById("modalInfo").classList.add("hidden");
     });
 
     // Jalankan aplikasi saat halaman siap
-    /* =====================================================================
-       PENGATURAN
-       ===================================================================== */
-    const KUNCI_PENGATURAN = ["NAMA_SEKOLAH", "ALAMAT_SEKOLAH", "TAHUN_AJARAN", "LINK_LOGO", "BATAS_JAM_MASUK",
-      "PAKAI_ABSEN_PULANG", "ZONA_WAKTU", "SALAM_WA", "PENGIRIM_WA", "WA_UNTUK_YANG_HADIR"];
-
-    function tampilkanErrorPengaturan(pesan) {
-      const el = document.getElementById("pengaturanError");
-      el.textContent = pesan || "";
-      el.classList.toggle("hidden", !pesan);
-    }
-
-    async function loadPengaturan() {
-      const fieldset = document.getElementById("fieldsetPengaturan");
-      fieldset.disabled = true; // tidak bisa disimpan sebelum data lama termuat
-      tampilkanErrorPengaturan("");
-      document.getElementById("formPengaturan").reset();
-
-      const res = await callApi("getPengaturan", [state.token], true);
-      if (!res) return;
-      if (!res.ok) {
-        fieldset.disabled = false;
-        fieldset.querySelector('[type="submit"]').disabled = true;
-        tampilkanErrorPengaturan(res.pesan || "Gagal memuat pengaturan.");
-        return;
-      }
-
-      KUNCI_PENGATURAN.forEach(k => {
-        const el = document.getElementById(`set_${k}`);
-        let v = String(res.data[k] ?? "").trim();
-        if (el.tagName === "SELECT") {
-          if (k !== "ZONA_WAKTU") v = v.toUpperCase() === "YA" ? "YA" : "TIDAK";
-          // nilai lain yang sudah tersimpan tetap dipertahankan
-          if (v && !Array.from(el.options).some(o => o.value === v)) el.add(new Option(v, v));
-        }
-        if (k === "BATAS_JAM_MASUK") {
-          const m = v.match(/^(\d{1,2})[:.](\d{2})/);
-          v = m ? `${m[1].padStart(2, "0")}:${m[2]}` : "07:00";
-        }
-        el.value = v;
-      });
-      fieldset.querySelector('[type="submit"]').disabled = false;
-      fieldset.disabled = false;
-    }
-
-    document.getElementById("btnMuatPengaturan").addEventListener("click", loadPengaturan);
-
-    document.getElementById("formPengaturan").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      tampilkanErrorPengaturan("");
-      const data = {};
-      KUNCI_PENGATURAN.forEach(k => { data[k] = document.getElementById(`set_${k}`).value.trim(); });
-      const lama = document.getElementById("setPasswordLama").value;
-      const baru = document.getElementById("setPasswordBaru").value;
-      const ulang = document.getElementById("setPasswordUlang").value;
-
-      if (baru || ulang) {
-        if (baru !== ulang) return tampilkanErrorPengaturan("Ulangan password baru tidak sama.");
-        if (baru.length < 8) return tampilkanErrorPengaturan("Password baru minimal 8 karakter.");
-        if (!lama) return tampilkanErrorPengaturan("Isi password lama.");
-      }
-
-      const fieldset = document.getElementById("fieldsetPengaturan");
-      fieldset.disabled = true;
-      const res = await callApi("simpanPengaturan", [state.token, data, lama, baru], true);
-      fieldset.disabled = false;
-      if (!res) return;
-      if (!res.ok) return tampilkanErrorPengaturan(res.pesan || "Gagal menyimpan.");
-
-      // Terapkan pengaturan baru ke tampilan
-      const info = await callApi("getInfoAwal", [], true);
-      if (info && info.ok) {
-        Object.assign(state.infoAwal, info);
-        document.getElementById("loginSchoolName").textContent = state.infoAwal.sekolah || "Sekolah";
-        document.getElementById("loginSchoolYear").textContent = state.infoAwal.tahun ? `Tahun Ajaran ${state.infoAwal.tahun}` : "";
-        renderLogo(document.getElementById("loginLogoContainer"), state.infoAwal.logo, state.infoAwal.sekolah);
-        renderLogo(document.getElementById("headerLogoContainer"), state.infoAwal.logo, state.infoAwal.sekolah);
-      }
-
-      if (res.passwordBerubah) {
-        document.getElementById("formPengaturan").reset();
-        state.token = null;
-        safeStorageRemove("absen_qr_token");
-        document.getElementById("loginError").classList.add("hidden");
-        showView("viewLogin");
-        showInfoModal("Password diganti", "Silakan masuk dengan password baru.");
-        return;
-      }
-
-      await loadDataAwalAndEnter();
-      if (state.token) {
-        switchTab("pengaturan");
-        showInfoModal("Tersimpan", res.pesan);
-      }
-    });
-
     window.addEventListener("DOMContentLoaded", initApp);
   </script>
 </body>
