@@ -2216,6 +2216,9 @@
       video.classList.remove("mirror");
       document.getElementById("scanReticle").classList.add("hidden");
       document.getElementById("cameraControls").classList.add("hidden");
+      document.getElementById("btnStartCamera").classList.remove("hidden");
+    }
+
     document.getElementById("btnStartCamera").addEventListener("click", () => {
       unlockAudio(false);
       startCamera(state.facingMode);
