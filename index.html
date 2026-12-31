@@ -1553,16 +1553,50 @@
     }
 
     // === GANTI FUNGSI playBeep DI SINI ===
-    const soundSuccess = new Audio("cashreg.wav");
+        const soundSuccess = new Audio("cashreg.wav");
     const soundError = new Audio("camera.wav");
+    let audioCtx = null;
+
+    // Browser baru mengizinkan suara setelah layar disentuh / tombol ditekan
+    function bukaKunciSuara() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state !== "running") audioCtx.resume().catch(() => {});
+      } catch (e) {}
+      [soundSuccess, soundError].forEach(a => {
+        if (a.dataset.siap) return;
+        a.muted = true;
+        a.play().then(() => {
+          a.pause(); a.currentTime = 0; a.muted = false; a.dataset.siap = "1";
+        }).catch(() => { a.muted = false; });
+      });
+    }
+    ["click", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, bukaKunciSuara, true));
+
+    // Bunyi "bip" buatan, dipakai kalau file .wav gagal diputar
+    function bunyiCadangan(isSuccess) {
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = isSuccess ? 1200 : 300;
+        gain.gain.value = 0.3;
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + (isSuccess ? 0.15 : 0.5));
+      } catch (e) {}
+    }
 
     function playBeep(isSuccess) {
+      const audio = isSuccess ? soundSuccess : soundError;
       try {
-        const audio = isSuccess ? soundSuccess : soundError;
+        audio.muted = false;
         audio.currentTime = 0;
         audio.volume = 1.0; // Volume maksimal 100%
-        audio.play().catch(() => {});
-      } catch (e) {}
+        audio.play().catch(err => {
+          console.warn("Suara gagal diputar:", audio.src, err.name);
+          bunyiCadangan(isSuccess);
+        });
+      } catch (e) { bunyiCadangan(isSuccess); }
     }
     // === SAMPAI SINI ===
 
